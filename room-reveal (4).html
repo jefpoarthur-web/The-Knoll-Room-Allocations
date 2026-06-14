@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Room Reveal 🏠</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f5f4f0;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem;
+    color: #1a1a1a;
+  }
+  #app { width: 100%; max-width: 560px; }
+
+  h1 { font-size: 26px; font-weight: 600; margin-bottom: 0.4rem; }
+  .subtitle { font-size: 15px; color: #666; margin-bottom: 2rem; }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  input[type="email"], input[type="text"] {
+    width: 100%;
+    font-size: 17px;
+    padding: 13px 16px;
+    border-radius: 12px;
+    border: 1.5px solid #ddd;
+    background: #fff;
+    color: #1a1a1a;
+    margin-bottom: 0.75rem;
+    outline: none;
+    transition: border-color 0.2s;
+    font-family: inherit;
+  }
+  input[type="email"]:focus, input[type="text"]:focus { border-color: #7F77DD; }
+
+  #reveal-btn {
+    width: 100%;
+    padding: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    background: #7F77DD;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    font-family: inherit;
+  }
+  #reveal-btn:hover { background: #534AB7; }
+  #reveal-btn:active { transform: scale(0.98); }
+
+  .error-msg { color: #c0392b; font-size: 14px; margin-bottom: 0.5rem; min-height: 20px; }
+
+  .reveal-card {
+    background: #fff;
+    border: 1px solid #e8e8e8;
+    border-radius: 16px;
+    padding: 2.5rem 2rem;
+    text-align: center;
+    animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.7); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .room-badge {
+    display: inline-block;
+    background: #EEEDFE;
+    color: #3C3489;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 5px 16px;
+    border-radius: 999px;
+    margin-bottom: 1.25rem;
+  }
+  .you-label { font-size: 14px; color: #888; margin-bottom: 0.2rem; }
+  .your-name { font-size: 28px; font-weight: 600; color: #1a1a1a; margin-bottom: 1.75rem; }
+  .roommates-label {
+    font-size: 11px;
+    color: #999;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 1rem;
+  }
+  .roommate-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 1.5rem; }
+  .roommate-chip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #f7f6f2;
+    border-radius: 10px;
+    padding: 10px 14px;
+    text-align: left;
+  }
+  .avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; flex-shrink: 0;
+  }
+  .roommate-name-text { font-size: 15px; font-weight: 500; color: #1a1a1a; }
+  .roommate-email-text { font-size: 12px; color: #888; }
+
+  .again-btn {
+    background: transparent;
+    border: 1px solid #ddd;
+    color: #666;
+    padding: 10px 24px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    margin-top: 1.5rem;
+    transition: background 0.15s;
+    font-family: inherit;
+  }
+  .again-btn:hover { background: #f5f4f0; }
+
+  .admin-toggle {
+    font-size: 13px;
+    color: #aaa;
+    cursor: pointer;
+    text-align: center;
+    margin-top: 2rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .admin-panel {
+    background: #fff;
+    border: 1px solid #e8e8e8;
+    border-radius: 14px;
+    padding: 1.5rem;
+    margin-top: 1.25rem;
+  }
+  .admin-panel h3 { font-size: 15px; font-weight: 600; color: #1a1a1a; margin-bottom: 0.3rem; }
+  .admin-panel > p { font-size: 13px; color: #888; margin-bottom: 1.25rem; }
+
+  .room-block {
+    background: #f7f6f2;
+    border-radius: 10px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+  }
+  .room-block .room-name-input {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    background: #fff;
+    padding: 8px 10px;
+  }
+  .person-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .person-row input { font-size: 13px; padding: 7px 10px; background: #fff; margin-bottom: 0; }
+  .del-btn {
+    background: transparent;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    color: #aaa;
+    cursor: pointer;
+    padding: 7px 9px;
+    font-size: 13px;
+    flex-shrink: 0;
+    transition: background 0.15s, color 0.15s;
+  }
+  .del-btn:hover { background: #fdecea; color: #c0392b; border-color: #f5c6c6; }
+  .add-person-btn {
+    background: transparent;
+    border: 1px dashed #ccc;
+    border-radius: 8px;
+    color: #888;
+    cursor: pointer;
+    padding: 6px;
+    width: 100%;
+    font-size: 13px;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+  .add-person-btn:hover { background: #fff; }
+  .del-room-btn {
+    background: transparent;
+    border: none;
+    color: #ccc;
+    cursor: pointer;
+    font-size: 12px;
+    float: right;
+    padding: 0;
+    font-family: inherit;
+  }
+  .del-room-btn:hover { color: #c0392b; }
+  .add-room-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px dashed #ccc;
+    border-radius: 10px;
+    color: #888;
+    cursor: pointer;
+    padding: 9px;
+    font-size: 13px;
+    font-family: inherit;
+    margin-bottom: 0.5rem;
+    transition: background 0.15s;
+  }
+  .add-room-btn:hover { background: #f7f6f2; }
+  .save-btn {
+    width: 100%;
+    margin-top: 0.75rem;
+    padding: 11px;
+    background: #7F77DD;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s;
+  }
+  .save-btn:hover { background: #534AB7; }
+  .save-notice { font-size: 13px; color: #27ae60; margin-top: 8px; min-height: 18px; }
+
+  canvas#confetti-canvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none; z-index: 999;
+  }
+
+  @media (max-width: 480px) {
+    .person-row { flex-wrap: wrap; }
+    .person-row input { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<div id="app">
+  <div id="search-screen" class="screen active">
+    <h1>Who's your roomie? 🏠</h1>
+    <p class="subtitle">Enter your Gmail address to find out who you're sharing with.</p>
+    <input id="email-input-el" type="email" placeholder="your@gmail.com" autocomplete="email" />
+    <div class="error-msg" id="error-msg" role="alert"></div>
+    <button id="reveal-btn">Reveal my room!</button>
+    <div class="admin-toggle" id="admin-toggle" tabindex="0" role="button">Admin: set up rooms</div>
+    <div class="admin-panel" id="admin-panel" style="display:none;">
+      <h3>Room assignments</h3>
+      <p>Add each person's name and Gmail address per room.</p>
+      <div id="rooms-container"></div>
+      <button class="add-room-btn" id="add-room-btn">+ Add a room</button>
+      <button class="save-btn" id="save-btn">Save rooms</button>
+      <div class="save-notice" id="save-notice"></div>
+    </div>
+  </div>
+
+  <div id="reveal-screen" class="screen">
+    <div class="reveal-card" id="reveal-card"></div>
+    <div style="text-align:center;">
+      <button class="again-btn" id="again-btn">Check another email</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const AVATAR_COLORS = [
+  ['#EEEDFE','#3C3489'], ['#E1F5EE','#085041'], ['#FAEEDA','#633806'],
+  ['#FAECE7','#712B13'], ['#EAF3DE','#27500A'], ['#FBEAF0','#72243E'],
+  ['#E6F1FB','#0C447C']
+];
+
+let rooms = [
+  { room: 'Room 1', people: [{name:'Jeffrey', email:'jefpoarthur@gmail.com'}, {name:'Raph', email:'r.e.c.majumdar@gmail.com'}] },
+  { room: 'Room 2', people: [{name:'Rupert', email:'ruper@gmail.com'}, {name:'Jerry', email:'jerrychelsea2007@gmail.com'}] },
+  { room: 'Room 3', people: [{name:'Olly', email:'ollycheesebrough@gmail.com'}, {name:'Charlie', email:'charliehammick07@gmail.com'}, {name:'Judah', email:'judahamankrah@gmail.com'}] },
+  { room: 'Room 4', people: [{name:'Arthur', email:'arthurflynncutler@gmail.com'}, {name:'Talal', email:'talalnsouli733@gmail.com'}, {name:'Rocco', email:'roccoaddati2@gmail.com'}] },
+  { room: 'Room 5', people: [{name:'Xav', email:'xaviermajumdar@icloud.com'}, {name:'Rayyan', email:'fornax786123@gmail.com'}, {name:'Wesley', email:'wesleyleong13@gmail.com'}] },
+  { room: 'Room 6', people: [{name:'Ved', email:'vedpatel231207@gmail.com'}, {name:'Xander', email:'xanderhunt03@gmail.com'}, {name:'Raph G', email:'raphaelulghani@gmail.com'}] },
+];
+
+function saveToStorage() {
+  try { localStorage.setItem('roomRevealData', JSON.stringify(rooms)); } catch(e) {}
+}
+function loadFromStorage() {
+  try { const d = localStorage.getItem('roomRevealData'); if (d) rooms = JSON.parse(d); } catch(e) {}
+}
+loadFromStorage();
+
+function norm(s) { return s.trim().toLowerCase(); }
+
+function findPerson(email) {
+  const e = norm(email);
+  for (const r of rooms) {
+    for (const p of r.people) {
+      if (norm(p.email) === e) return { room: r, person: p };
+    }
+  }
+  return null;
+}
+
+function initials(name) {
+  return name.trim().split(/\s+/).map(w => w[0].toUpperCase()).join('').slice(0,2);
+}
+
+function showReveal(person, roomObj) {
+  const card = document.getElementById('reveal-card');
+  const roommates = roomObj.people.filter(p => norm(p.email) !== norm(person.email));
+
+  let mates = roommates.map((m, i) => {
+    const [bg, fg] = AVATAR_COLORS[i % AVATAR_COLORS.length];
+    return `<div class="roommate-chip">
+      <div class="avatar" style="background:${bg};color:${fg}">${initials(m.name)}</div>
+      <div>
+        <div class="roommate-name-text">${m.name}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  if (!roommates.length) {
+    mates = `<p style="color:#888;font-size:15px;">You have the room to yourself!</p>`;
+  }
+
+  card.innerHTML = `
+    <div class="room-badge">${roomObj.room}</div>
+    <div class="you-label">You are</div>
+    <div class="your-name">${person.name}</div>
+    <div class="roommates-label">Sharing with</div>
+    <div class="roommate-list">${mates}</div>
+  `;
+
+  document.getElementById('search-screen').classList.remove('active');
+  document.getElementById('reveal-screen').classList.add('active');
+  launchConfetti();
+}
+
+document.getElementById('reveal-btn').addEventListener('click', () => {
+  const val = document.getElementById('email-input-el').value;
+  const err = document.getElementById('error-msg');
+  if (!val.trim()) { err.textContent = 'Please enter your Gmail address.'; return; }
+  const found = findPerson(val);
+  if (!found) { err.textContent = "Email not found — check the spelling or ask your group organiser!"; return; }
+  err.textContent = '';
+  showReveal(found.person, found.room);
+});
+
+document.getElementById('email-input-el').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('reveal-btn').click();
+});
+
+document.getElementById('again-btn').addEventListener('click', () => {
+  document.getElementById('reveal-screen').classList.remove('active');
+  document.getElementById('search-screen').classList.add('active');
+  document.getElementById('email-input-el').value = '';
+  document.getElementById('error-msg').textContent = '';
+});
+
+const adminToggle = document.getElementById('admin-toggle');
+const adminPanel = document.getElementById('admin-panel');
+adminToggle.addEventListener('click', () => {
+  const open = adminPanel.style.display !== 'none';
+  adminPanel.style.display = open ? 'none' : 'block';
+  if (!open) renderAdminRooms();
+});
+
+function renderAdminRooms() {
+  const container = document.getElementById('rooms-container');
+  container.innerHTML = '';
+  rooms.forEach((r, ri) => {
+    const block = document.createElement('div');
+    block.className = 'room-block';
+
+    const header = document.createElement('div');
+    header.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:8px;';
+
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.className = 'room-name-input';
+    nameInput.placeholder = 'Room name';
+    nameInput.value = r.room;
+    nameInput.style.cssText = 'flex:1;margin-bottom:0;';
+    nameInput.addEventListener('input', () => { rooms[ri].room = nameInput.value; });
+
+    const delRoom = document.createElement('button');
+    delRoom.className = 'del-btn';
+    delRoom.title = 'Delete room';
+    delRoom.innerHTML = '✕';
+    delRoom.addEventListener('click', () => { rooms.splice(ri, 1); renderAdminRooms(); });
+
+    header.appendChild(nameInput);
+    header.appendChild(delRoom);
+    block.appendChild(header);
+
+    r.people.forEach((p, pi) => {
+      const row = document.createElement('div');
+      row.className = 'person-row';
+      const ni = document.createElement('input');
+      ni.type = 'text'; ni.placeholder = 'Name'; ni.value = p.name;
+      ni.addEventListener('input', () => { rooms[ri].people[pi].name = ni.value; });
+      const ei = document.createElement('input');
+      ei.type = 'email'; ei.placeholder = 'gmail@gmail.com'; ei.value = p.email;
+      ei.addEventListener('input', () => { rooms[ri].people[pi].email = ei.value; });
+      const db = document.createElement('button');
+      db.className = 'del-btn'; db.title = 'Remove person'; db.textContent = '✕';
+      db.addEventListener('click', () => { rooms[ri].people.splice(pi, 1); renderAdminRooms(); });
+      row.appendChild(ni); row.appendChild(ei); row.appendChild(db);
+      block.appendChild(row);
+    });
+
+    const addBtn = document.createElement('button');
+    addBtn.className = 'add-person-btn';
+    addBtn.textContent = '+ Add person';
+    addBtn.addEventListener('click', () => { rooms[ri].people.push({name:'',email:''}); renderAdminRooms(); });
+    block.appendChild(addBtn);
+    container.appendChild(block);
+  });
+}
+
+document.getElementById('add-room-btn').addEventListener('click', () => {
+  rooms.push({ room: `Room ${rooms.length + 1}`, people: [] });
+  renderAdminRooms();
+});
+
+document.getElementById('save-btn').addEventListener('click', () => {
+  saveToStorage();
+  const n = document.getElementById('save-notice');
+  n.textContent = '✓ Saved!';
+  setTimeout(() => { n.textContent = ''; }, 2000);
+});
+
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const colors = ['#7F77DD','#5DCAA5','#EF9F27','#D4537E','#378ADD','#D85A30'];
+  const particles = Array.from({length: 130}, () => ({
+    x: Math.random() * canvas.width, y: -10 - Math.random() * 200,
+    w: 6 + Math.random() * 9, h: 10 + Math.random() * 8,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    rot: Math.random() * Math.PI * 2,
+    vx: (Math.random() - 0.5) * 3, vy: 2.5 + Math.random() * 3,
+    vr: (Math.random() - 0.5) * 0.2,
+  }));
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.color; ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.vy += 0.05;
+    });
+    frame++;
+    if (frame < 160) requestAnimationFrame(draw);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  draw();
+}
+</script>
+</body>
+</html>
